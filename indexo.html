@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎩 Виселица — Онлайн по ссылке</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    color: #fff; display: flex; flex-direction: column; align-items: center;
+    padding: 12px;
+  }
+  h1 {
+    margin: 0 0 8px; font-size: 26px;
+    background: linear-gradient(90deg, #ffd700, #ff6b9d, #00d4ff);
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; animation: shine 3s infinite linear;
+  }
+  @keyframes shine { to { background-position: 300% center; } }
+
+  .card {
+    width: 100%; max-width: 480px;
+    background: rgba(255,255,255,0.06);
+    border: 2px solid rgba(255,215,0,0.5);
+    border-radius: 18px; padding: 16px; text-align: center;
+    box-shadow: 0 0 40px rgba(255,0,200,0.3);
+    margin-bottom: 12px;
+  }
+  .hangman {
+    font-family: monospace; font-size: 24px; line-height: 1.2;
+    white-space: pre; margin-bottom: 12px; color: #ff4d4d;
+  }
+  .word {
+    font-size: 30px; letter-spacing: 6px; font-weight: bold;
+    margin: 12px 0; color: #ffd700;
+    text-shadow: 0 0 15px rgba(255,215,0,0.7);
+    word-wrap: break-word;
+  }
+  .info { font-size: 14px; color: #ccc; margin-bottom: 12px; }
+  .info b { color: #ff6b6b; }
+
+  .letters {
+    display: grid; grid-template-columns: repeat(6, 1fr);
+    gap: 6px; margin-top: 12px;
+  }
+  .letter-btn {
+    padding: 10px 0; font-size: 17px; font-weight: bold;
+    border: none; border-radius: 10px; cursor: pointer;
+    background: rgba(255,255,255,0.12); color: #fff;
+  }
+  .letter-btn:active { transform: scale(0.95); }
+  .letter-btn.correct { background: #2ecc71; color: #000; }
+  .letter-btn.wrong { background: #e74c3c; color: #fff; }
+  .letter-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .cat-btn {
+    display: block; width: 100%; padding: 12px; margin: 6px 0;
+    font-size: 16px; font-weight: bold; border: none;
+    border-radius: 12px; cursor: pointer; color: #fff;
+    background: rgba(255,255,255,0.12);
+  }
+  .cat-btn:active { transform: translateY(2px); }
+
+  .diff-btn {
+    display: block; width: 100%; padding: 12px; margin: 6px 0;
+    font-size: 16px; font-weight: bold; border: none;
+    border-radius: 12px; cursor: pointer; color: #fff;
+  }
+  .diff-btn.easy { background: linear-gradient(180deg, #4ade80, #16a34a); box-shadow: 0 4px 0 #0f6b30; }
+  .diff-btn.medium { background: linear-gradient(180deg, #fbbf24, #d97706); box-shadow: 0 4px 0 #92400e; }
+  .diff-btn.hard { background: linear-gradient(180deg, #f87171, #dc2626); box-shadow: 0 4px 0 #991b1b; }
+  .diff-btn:active { transform: translateY(3px); box-shadow: none; }
+
+  .menu { display: block; }
+  .game { display: none; }
+
+  .restart {
+    margin-top: 14px; padding: 12px 24px; font-size: 16px;
+    font-weight: bold; border: none; border-radius: 12px;
+    cursor: pointer; background: linear-gradient(180deg, #ff6b6b, #e74c3c);
+    color: #fff; box-shadow: 0 4px 0 #7b241c;
+  }
+  .restart:active { transform: translateY(3px); box-shadow: none; }
+
+  .input-word {
+    width: 100%; padding: 12px; font-size: 20px; text-align: center;
+    border-radius: 10px; border: 2px solid #ffd700;
+    background: #1b0f33; color: #ffd700; margin-bottom: 10px;
+  }
+  .link-box {
+    width: 100%; padding: 10px; font-size: 14px;
+    border-radius: 10px; border: 1px solid #4ade80;
+    background: #0f1f0f; color: #4ade80; word-break: break-all;
+    margin: 10px 0; user-select: all;
+  }
+  .copy-btn {
+    padding: 10px 20px; font-size: 15px; font-weight: bold;
+    border: none; border-radius: 10px; cursor: pointer;
+    background: linear-gradient(180deg, #4ade80, #16a34a); color: #002b14;
+    box-shadow: 0 3px 0 #0f6b30;
+  }
+  .copy-btn:active { transform: translateY(2px); box-shadow: none; }
+</style>
+</head>
+<body>
+
+<h1>🎩 ВИСЕЛИЦА 🎩</h1>
+
+<!-- Главное меню -->
+<div class="card menu" id="mainMenu">
+  <p class="info">Выбери режим игры:</p>
+  <button class="cat-btn" onclick="showDiffMenu()">🎮 Играть самому</button>
+  <button class="cat-btn" onclick="showChallengeMenu()">🔗 Загадать слово другу (онлайн)</button>
+</div>
+
+<!-- Соло: сложность -->
+<div class="card menu" id="diffMenu" style="display:none;">
+  <p class="info">Выбери уровень сложности:</p>
+  <button class="diff-btn easy" onclick="selectDifficulty('easy')">🟢 Лёгкий</button>
+  <button class="diff-btn medium" onclick="selectDifficulty('medium')">🟡 Средний</button>
+  <button class="diff-btn hard" onclick="selectDifficulty('hard')">🔴 Сложный</button>
+  <button class="restart" onclick="backToMain()">← Назад</button>
+</div>
+
+<!-- Соло: категория -->
+<div class="card menu" id="catMenu" style="display:none;">
+  <p class="info">Выбери категорию:</p>
+  <button class="cat-btn" onclick="startGame('animals')">🐾 Животные</button>
+  <button class="cat-btn" onclick="startGame('cities')">🏙 Города</button>
+  <button class="cat-btn" onclick="startGame('space')">🚀 Космос</button>
+  <button class="cat-btn" onclick="startGame('food')">🍔 Еда</button>
+  <button class="restart" onclick="backToDiff()">← Назад</button>
+</div>
+
+<!-- Онлайн-вызов: настройка -->
+<div class="card menu" id="challengeMenu" style="display:none;">
+  <p class="info">Загадай слово для друга:</p>
+
+  <label style="display:block;text-align:left;font-size:13px;color:#ffd700;margin-bottom:4px;">Категория:</label>
+  <select id="chCategory" class="input-word" style="width:100%;font-size:16px;margin-bottom:8px;">
+    <option value="animals">🐾 Животные</option>
+    <option value="cities">🏙 Города</option>
+    <option value="space">🚀 Космос</option>
+    <option value="food">🍔 Еда</option>
+  </select>
+
+  <label style="display:block;text-align:left;font-size:13px;color:#ffd700;margin-bottom:4px;">Сложность:</label>
+  <select id="chDifficulty" class="input-word" style="width:100%;font-size:16px;margin-bottom:8px;">
+    <option value="easy">🟢 Лёгкий</option>
+    <option value="medium">🟡 Средний</option>
+    <option value="hard">🔴 Сложный</option>
+  </select>
+
+  <label style="display:block;text-align:left;font-size:13px;color:#ffd700;margin-bottom:4px;">Или введи своё слово:</label>
+  <input class="input-word" id="customWord" placeholder="СВОЁ СЛОВО" maxlength="20" style="margin-bottom:8px;">
+
+  <button class="cat-btn" onclick="generateChallenge()">🔗 Создать ссылку-вызов</button>
+  <button class="cat-btn" onclick="randomChallengeWord()">🎲 Случайное слово из списка</button>
+
+  <div id="linkResult" style="display:none;">
+    <div class="link-box" id="linkBox"></div>
+    <button class="copy-btn" onclick="copyLink()">📋 Скопировать ссылку</button>
+    <p class="info" style="margin-top:8px;">Отправь другу — он не увидит слово, пока не начнёт играть.</p>
+  </div>
+  <button class="restart" onclick="backToMain()">← Назад</button>
+</div>
+
+<!-- Игра -->
+<div class="card game" id="game">
+  <div class="hangman" id="hangman"></div>
+  <div class="word" id="word"></div>
+  <div class="info" id="info"></div>
+  <div class="letters" id="letters"></div>
+  <button class="restart" onclick="backToCat()">← В меню</button>
+</div>
+
+<script>
+  // ===== Полные списки слов (4 категории × 3 сложности) =====
+  const WORDS = {
+    animals: {
+      title: '🐾 Животные',
+      easy: ["КОТ","ПЁС","ЛЕВ","ВОЛК","ЗАЯЦ","ЛОСЬ","ЁЖ","БЫК","КОЗА","ОВЦА","УТКА","ГУСЬ","КОНЬ","СЛОН","ТИГР","КИТ","РАК","ОСА","ЖУК","ЗМЕЯ"],
+      medium: ["КОШКА","СОБАКА","МЫШКА","ЛИСА","ПАНДА","ЖИРАФ","ДРАКОН","ПИНГВИН","ДЕЛЬФИН","АКУЛА","ВЕРБЛЮД","ОЛЕНЬ","КАБАН","БАРСУК","ВЫДРА","ТЮЛЕНЬ","МОРЖ","ОСЁЛ","ЗЕБРА","ШАКАЛ"],
+      hard: ["МЕДВЕДЬ","ОСЬМИНОГ","КРОКОДИЛ","ДИНОЗАВР","ШИМПАНЗЕ","ГОРИЛЛА","АЛЛИГАТОР","ГИППОПОТАМ","НОСОРОГ","МУРАВЬЕД","КАПИБАРА","ГРИЗЛИ","КОАЛА","КЕНГУРУ","ОПОССУМ","ПЛАТИПУС","АКСОЛОТЛЬ","САЛАМАНДРА","ХАМЕЛЕОН","ВАРАН"]
+    },
+    cities: {
+      title: '🏙 Города',
+      easy: ["РИМ","БАКУ","СОЧИ","ОМСК","ТОМСК","КУРСК","ОРЁЛ","ТУЛА","ПСКОВ","ЧИТА","ПЕРМЬ","УФА","САМАРА","КИЕВ","МИНСК","РИГА","ОСЛО","БЕРН","ВЕНА","ПРАГА"],
+      medium: ["МОСКВА","ЛОНДОН","БЕРЛИН","МАДРИД","ПЕКИН","СИДНЕЙ","АФИНЫ","БРЮССЕЛЬ","АМСТЕРДАМ","КОПЕНГАГЕН","СТОКГОЛЬМ","ДУБЛИН","ЭДИНБУРГ","ГЛАЗГО","МАНЧЕСТЕР","БАРСЕЛОНА","ВАЛЕНСИЯ","МИЛАН","НЕАПОЛЬ","БУДАПЕШТ"],
+      hard: ["СТАМБУЛ","СИНГАПУР","ЕКАТЕРИНБУРГ","НОВОСИБИРСК","ВЛАДИВОСТОК","ЛЮКСЕМБУРГ","БРАТИСЛАВА","ЛЮБЛЯНА","ПОДГОРИЦА","ТИРАНА","САРАЕВО","СКОПЬЕ","БУХАРЕСТ","КИШИНЁВ","ТБИЛИСИ","ЕРЕВАН","АСТАНА","БИШКЕК","ТАШКЕНТ","УЛАН-БАТОР"]
+    },
+    space: {
+      title: '🚀 Космос',
+      easy: ["ЛУНА","МАРС","СОЛНЦЕ","ЗВЕЗДА","КОМЕТА","РАКЕТА","ОРБИТА","СПУТНИК","НЕБО","ГАЗ","ПЫЛЬ","СВЕТ","ТЕНЬ","ШЛЕМ","ЛЮК","БОРТ","КУРС","ПОЛЁТ","СТАРТ","ЛУЧ"],
+      medium: ["КОСМОС","ПЛАНЕТА","ГАЛАКТИКА","ВЕНЕРА","САТУРН","ЮПИТЕР","ТЕЛЕСКОП","МЕТЕОРИТ","НЕПТУН","УРАН","ПЛУТОН","МЕРКУРИЙ","СТАНЦИЯ","МОДУЛЬ","КАПСУЛА","СКАФАНДР","КИСЛОРОД","ГРАВИТАЦИЯ","ВАКУУМ","АТМОСФЕРА"],
+      hard: ["АСТЕРОИД","ТУМАННОСТЬ","ЭКЗОПЛАНЕТА","МЕЖГАЛАКТИКА","СВЕРХНОВАЯ","КВАЗАР","ПУЛЬСАР","ЧЁРНАЯ ДЫРА","БЕЛЫЙ КАРЛИК","ПРОТУБЕРАНЕЦ","КОРОНА","ХРОМОСФЕРА","ФОТОСФЕРА","ГЕЛИОСФЕРА","МАГНИТОСФЕРА","ИОНОСФЕРА","ЭКЗОСФЕРА","СТРАТОСФЕРА","ТРОПОСФЕРА","БИОСФЕРА"]
+    },
+    food: {
+      title: '🍔 Еда',
+      easy: ["СУП","СЫР","ХЛЕБ","БОРЩ","БЛИН","ТОРТ","ПИЦЦА","СУШИ","СОЛЬ","МЁД","ЛУК","ЧЕСНОК","ПЕРЕЦ","РИС","ГРЕЧКА","КАША","КОТЛЕТА","САЛАТ","ОГУРЕЦ","ПОМИДОР"],
+      medium: ["БУРГЕР","ПАСТА","КОНФЕТА","ПЕЛЬМЕНИ","МОРОЖЕНОЕ","ШОКОЛАД","БУТЕРБРОД","ПИРОЖОК","ВАРЕНИК","ШАШЛЫК","ПЛОВ","ЛАГМАН","СОЛЯНКА","ОКРОШКА","УХА","РАССОЛЬНИК","ХАРЧО","ГУЛЯШ","ОТБИВНАЯ","ГОЛУБЦЫ"],
+      hard: ["КРУАССАН","КАПУЧИНО","МАКАРУНЫ","ЛАЗАНЬЯ","ЧИЗКЕЙК","ПРОФИТРОЛЬ","БРАУНИ","ЭКЛЕР","ТИРАМИСУ","ПАННА-КОТТА","МУСС","СУФЛЕ","БЕЗЕ","МАКАРОН","МЕДОВИК","НАПОЛЕОН","ШТРУДЕЛЬ","БАКЛАВА","ЛУКУМ","ПАСТИЛА"]
+    }
+  };
+
+  const HANGMAN_STAGES = [
+    "",
+    "  О  ",
+    "  О  \n  |  ",
+    "  О  \n /|  ",
+    "  О  \n /|\\ ",
+    "  О  \n /|\\ \n /   ",
+    "  О  \n /|\\ \n / \\ "
+  ];
+
+  let current = { word: '', guessed: new Set(), wrong: 0, maxWrong: 6, active: false, category: '', difficulty: 'easy', fromLink: false };
+
+  // ===== Навигация =====
+  function backToMain() {
+    hideAllMenus();
+    document.getElementById('mainMenu').style.display = 'block';
+    if (history.replaceState) history.replaceState(null, '', location.pathname);
+  }
+  function hideAllMenus() {
+    ['mainMenu','diffMenu','catMenu','challengeMenu','game'].forEach(id => {
+      document.getElementById(id).style.display = 'none';
+    });
+  }
+  function showDiffMenu() { hideAllMenus(); document.getElementById('diffMenu').style.display = 'block'; }
+  function showChallengeMenu() {
+    hideAllMenus();
+    document.getElementById('challengeMenu').style.display = 'block';
+    document.getElementById('linkResult').style.display = 'none';
+    document.getElementById('customWord').value = '';
+  }
+  function selectDifficulty(diff) {
+    current.difficulty = diff;
+    hideAllMenus();
+    document.getElementById('catMenu').style.display = 'block';
+  }
+  function backToDiff() { hideAllMenus(); document.getElementById('diffMenu').style.display = 'block'; }
+  function backToCat() { hideAllMenus(); document.getElementById('catMenu').style.display = 'block'; }
+
+  // ===== Соло-игра =====
+  function startGame(catKey) {
+    const list = WORDS[catKey][current.difficulty];
+    current = {
+      word: list[Math.floor(Math.random() * list.length)],
+      guessed: new Set(),
+      wrong: 0,
+      maxWrong: 6,
+      active: true,
+      category: catKey,
+      difficulty: current.difficulty,
+      fromLink: false
+    };
+    hideAllMenus();
+    document.getElementById('game').style.display = 'block';
+    renderLetters();
+    render();
+  }
+
+  // ===== Онлайн-вызов =====
+  function encodePayload(obj) {
+    return btoa(unescape(encodeURIComponent(JSON.stringify(obj)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function decodePayload(str) {
+    try {
+      str = str.replace(/-/g, '+').replace(/_/g, '/');
+      while (str.length % 4) str += '=';
+      return JSON.parse(decodeURIComponent(escape(atob(str))));
+    } catch(e) { return null; }
+  }
+
+  function makeChallenge(word, catKey, diffKey) {
+    const payload = { w: word, c: catKey, d: diffKey };
+    const code = encodePayload(payload);
+    const url = `${location.origin}${location.pathname}?p=${code}`;
+    document.getElementById('linkBox').innerText = url;
+    document.getElementById('linkResult').style.display = 'block';
+  }
+
+  function generateChallenge() {
+    let word = document.getElementById('customWord').value.trim().toUpperCase();
+    const catKey = document.getElementById('chCategory').value;
+    const diffKey = document.getElementById('chDifficulty').value;
+
+    if (!word) {
+      // если пусто — берём случайное из выбранной категории/сложности
+      const list = WORDS[catKey][diffKey];
+      word = list[Math.floor(Math.random() * list.length)];
+    }
+
+    if (!/^[А-ЯЁ-]+$/.test(word)) {
+      alert('Слово должно состоять только из русских букв (можно через дефис)!');
+      return;
+    }
+    if (word.length < 2) { alert('Слишком короткое слово'); return; }
+
+    makeChallenge(word, catKey, diffKey);
+  }
+
+  function randomChallengeWord() {
+    const catKey = document.getElementById('chCategory').value;
+    const diffKey = document.getElementById('chDifficulty').value;
+    const list = WORDS[catKey][diffKey];
+    const word = list[Math.floor(Math.random() * list.length)];
+    makeChallenge(word, catKey, diffKey);
+  }
+
+  function copyLink() {
+    const text = document.getElementById('linkBox').innerText;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(() => alert('Ссылка скопирована!'));
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta);
+      ta.select(); document.execCommand('copy'); ta.remove();
+      alert('Ссылка скопирована!');
+    }
+  }
+
+  // ===== Игра =====
+  function renderLetters() {
+    const container = document.getElementById('letters');
+    container.innerHTML = '';
+    const rus = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
+    for (const ch of rus) {
+      const btn = document.createElement('button');
+      btn.className = 'letter-btn';
+      btn.textContent = ch;
+      btn.onclick = () => guessLetter(ch, btn);
+      container.appendChild(btn);
+    }
+  }
+
+  function guessLetter(ch, btn) {
+    if (!current.active) return;
+    if (current.guessed.has(ch)) return;
+
+    current.guessed.add(ch);
+    btn.disabled = true;
+
+    if (current.word.includes(ch)) btn.classList.add('correct');
+    else { btn.classList.add('wrong'); current.wrong++; }
+    render();
+  }
+
+  function render() {
+    const c = current;
+    document.getElementById('hangman').textContent = HANGMAN_STAGES[Math.min(c.wrong, 6)];
+
+    const display = c.word.split('').map(ch => c.guessed.has(ch) ? ch : '▫️').join(' ');
+    document.getElementById('word').textContent = display;
+
+    const guessedStr = [...c.guessed].sort().join(', ') || '—';
+    const catTitle = (WORDS[c.category] && WORDS[c.category].title) || '🎲 Онлайн-вызов';
+    const diffLabel = { easy: '🟢 Лёгкий', medium: '🟡 Средний', hard: '🔴 Сложный' }[c.difficulty] || '';
+
+    let infoHtml = `${catTitle} ${diffLabel ? '| ' + diffLabel : ''}<br>Ошибок: <b>${c.wrong} / ${c.maxWrong}</b> | Угадано: ${guessedStr}`;
+
+    if (!c.active) return;
+
+    if (c.word.split('').every(ch => c.guessed.has(ch))) {
+      c.active = false;
+      infoHtml += `<br><br>🎉 <b>Победа!</b> Слово: ${c.word}`;
+      if (c.fromLink) infoHtml += `<br><br><button class="copy-btn" onclick="backToMain()">🔗 Загадать своё слово в ответ</button>`;
+      disableAll();
+    } else if (c.wrong >= c.maxWrong) {
+      c.active = false;
+      infoHtml += `<br><br>💀 <b>Проигрыш!</b> Слово было: ${c.word}`;
+      if (c.fromLink) infoHtml += `<br><br><button class="copy-btn" onclick="backToMain()">🔗 Загадать своё слово в ответ</button>`;
+      disableAll();
+    }
+    document.getElementById('info').innerHTML = infoHtml;
+  }
+
+  function disableAll() {
+    document.querySelectorAll('.letter-btn').forEach(b => b.disabled = true);
+  }
+
+  // ===== Проверка ссылки при загрузке =====
+  window.addEventListener('load', () => {
+    const params = new URLSearchParams(location.search);
+    const p = params.get('p');
+    const wOld = params.get('w'); // поддержка старых ссылок
+    let word = null, category = '', difficulty = 'medium', fromLink = false;
+
+    if (p) {
+      const data = decodePayload(p);
+      if (data && data.w) {
+        word = data.w;
+        category = data.c || '';
+        difficulty = data.d || 'medium';
+        fromLink = true;
+      }
+    } else if (wOld) {
+      const old = decodeOld(wOld);
+      if (old) {
+        word = old;
+        fromLink = true;
+      }
+    }
+
+    if (word) {
+      current = {
+        word: word.toUpperCase(),
+        guessed: new Set(),
+        wrong: 0,
+        maxWrong: 6,
+        active: true,
+        category: category,
+        difficulty: difficulty,
+        fromLink: true
+      };
+      hideAllMenus();
+      document.getElementById('game').style.display = 'block';
+      renderLetters();
+      render();
+      return;
+    }
+    document.getElementById('mainMenu').style.display = 'block';
+  });
+
+  // Старый формат ссылки (просто base64 слова)
+  function decodeOld(str) {
+    try {
+      str = str.replace(/-/g, '+').replace(/_/g, '/');
+      while (str.length % 4) str += '=';
+      return decodeURIComponent(escape(atob(str)));
+    } catch(e) { return null; }
+  }
+</script>
+</body>
+</html>
